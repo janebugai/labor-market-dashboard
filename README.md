@@ -55,6 +55,17 @@ unemployment (LAUS) lags the national release by about two weeks. The
 generated `data/labor_market.db` is committed so the dashboard runs without
 API keys — keys are only needed to refresh it.
 
+## Data refresh — December 3, 2026
+
+The committed database includes all 62 BLS series through October 2026,
+refreshed directly from the BLS API, including revisions to 2025–2026
+observations. Earlier history back to January 2016 is preserved. Missing
+observations reported by BLS remain null rather than being estimated.
+
+The Census demographics snapshot remains the 2023 ACS vintage. The Census
+API returned a missing-key page during this refresh, so those records and
+their existing vintage labels were retained.
+
 ## Setup
 
 1. Install dependencies:
