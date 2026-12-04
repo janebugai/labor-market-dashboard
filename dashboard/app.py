@@ -263,11 +263,19 @@ def payroll_change_chart():
 
 
 def latest_state_frame():
-    df = (STATE.dropna(subset=["state_fips", "state_name", "value"])
-          .sort_values("date").groupby("state_fips", as_index=False).tail(1).copy())
-    df["abbr"] = df["state_fips"].map(STATE_ABBR_BY_FIPS)
-    df["gap"] = df["value"] - SNAP["unemployment_rate_national"]["value"]
-    return df
+    states = STATE.dropna(subset=["state_fips", "state_name", "date", "value"])
+    national = SNAP["unemployment_rate_national"]["history"]
+    shared = national[national["date"].isin(states["date"])]
+    if shared.empty:
+        return states.iloc[:0], None, None
+
+    benchmark = shared.iloc[-1]
+    period = benchmark["date"]
+    national_rate = benchmark["value"]
+    states = states[states["date"] == period].copy()
+    states["abbr"] = states["state_fips"].map(STATE_ABBR_BY_FIPS)
+    states["gap"] = states["value"] - national_rate
+    return states, period, national_rate
 
 
 def choropleth_chart(states):
@@ -297,17 +305,16 @@ def choropleth_chart(states):
     return fig
 
 
-def ranked_states_chart(states):
-    national_now = SNAP["unemployment_rate_national"]["value"]
+def ranked_states_chart(states, national_rate):
     ranked = states.sort_values("value")
-    ends = pd.concat([ranked.head(10), ranked.tail(10)])
+    ends = pd.concat([ranked.head(10), ranked.tail(10)]).drop_duplicates("state_fips")
     fig = go.Figure(go.Bar(
         x=ends["value"], y=ends["state_name"], orientation="h",
         marker_color=[SERIES[0] if g <= 0 else SERIES[1] for g in ends["gap"]],
         hovertemplate="%{y}: %{x:.1f}%<extra></extra>",
     ))
-    fig.add_vline(x=national_now, line_color=INK_MUTED, line_dash="dot",
-                  annotation_text=f"U.S. {national_now:.1f}%",
+    fig.add_vline(x=national_rate, line_color=INK_MUTED, line_dash="dot",
+                  annotation_text=f"U.S. {national_rate:.1f}%",
                   annotation_font_color=INK_MUTED)
     fig.update_layout(title="Unemployment rate — 10 lowest and 10 highest states")
     theme(fig, height=560, legend=False)
@@ -447,8 +454,8 @@ def demo_table_html():
 
 
 def build_context():
-    states = latest_state_frame()
-    national_now = SNAP["unemployment_rate_national"]["value"]
+    states, state_period, national_rate = latest_state_frame()
+    has_state_comparison = state_period is not None
     return dict(
         plotlyjs_version=PLOTLYJS_VERSION,
         period=month_label(LATEST_PERIOD),
@@ -476,15 +483,15 @@ def build_context():
         chart_quits=fig_div(line_panel(
             [("quits_rate", "Quits rate", SERIES[1])],
             "Quits rate (% of employment)", lambda v: f"{v:.1f}%", "%", height=320, rec_label=False), "c-quit"),
-        chart_choropleth=fig_div(choropleth_chart(states), "c-map", responsive=False),
-        chart_ranked=fig_div(ranked_states_chart(states), "c-rank"),
+        chart_choropleth=fig_div(choropleth_chart(states), "c-map", responsive=False) if has_state_comparison else None,
+        chart_ranked=fig_div(ranked_states_chart(states, national_rate), "c-rank") if has_state_comparison else None,
         chart_scatter=fig_div(scatter_chart(), "c-scatter"),
-        national_now=f"{national_now:.1f}",
-        state_period=month_label(states["date"].max()),
-        state_table=state_table_html(states),
+        national_now=f"{national_rate:.1f}" if has_state_comparison else None,
+        state_period=month_label(state_period) if has_state_comparison else None,
+        state_table=state_table_html(states) if has_state_comparison else None,
         demo_table=demo_table_html(),
         jolts_period=month_label(SNAP["job_openings"]["date"]),
-        state_data_period=month_label(STATE["date"].max()),
+        state_data_period=month_label(STATE["date"].max()) if STATE["date"].notna().any() else "unavailable",
     )
 
 
