@@ -270,9 +270,10 @@
 
   <section class="panel" id="states" role="tabpanel" aria-labelledby="tab-states">
     <div class="section-h">State unemployment vs the national rate</div>
-    <div class="section-note">Deviation from the national U-3 rate of {{ national_now }}%.
-      States shaded blue are running below the national rate, gold above. State
-      figures lag the national release — latest available is {{ state_period }}.</div>
+    {% if state_period %}
+    <div class="section-note">State rates and the U.S. U-3 rate of {{ national_now }}% are
+      from {{ state_period }}. The map shades states below the U.S. rate in blue and
+      states above it in gold. The comparison includes states with data for that month.</div>
     <div class="card card--map">{{ chart_choropleth | safe }}</div>
 
     <div class="section-h">Ranked — highest and lowest</div>
@@ -280,6 +281,9 @@
 
     <div class="section-h">All states</div>
     <div class="table-wrap">{{ state_table | safe }}</div>
+    {% else %}
+    <div class="section-note">No reporting month has both state and U.S. unemployment data.</div>
+    {% endif %}
   </section>
 
   <section class="panel" id="demographics" role="tabpanel" aria-labelledby="tab-demographics">
