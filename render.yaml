@@ -12,7 +12,5 @@ services:
       - key: PYTHON_VERSION
         value: "3.11.9"
 
-# The dashboard reads the committed data/labor_market.db, so no API keys are
-# needed at runtime. To rebuild the database on every deploy instead, add
-# BLS_API_KEY and CENSUS_API_KEY (sync: false) above and change buildCommand to:
-#   pip install -r requirements.txt && python etl/fetch_bls.py && python etl/fetch_census.py && python etl/transform.py
+# The dashboard reads the committed data/labor_market.db. Monthly updates are
+# fetched and committed by .github/workflows/refresh-data.yml.
