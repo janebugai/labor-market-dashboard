@@ -9,9 +9,9 @@ import pandas as pd
 from sqlalchemy import create_engine
 
 try:
-    from .fetch_bls import SERIES_IDS, STATE_FIPS
+    from .fetch_bls import NATIONAL_SERIES_IDS, SERIES_IDS, STATE_FIPS
 except ImportError:
-    from fetch_bls import SERIES_IDS, STATE_FIPS
+    from fetch_bls import NATIONAL_SERIES_IDS, SERIES_IDS, STATE_FIPS
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "data")
 BLS_RAW_PATH = os.path.join(DATA_DIR, "bls_raw.json")
@@ -54,6 +54,19 @@ def transform_bls():
             })
 
     df = pd.DataFrame(rows)
+    # BLS can report overall success even when an individual series is empty.
+    # Check the observations the dashboard can actually use before replacing its data.
+    usable_series = {
+        row["series_id"] for row in rows if pd.notna(row["value"])
+    }
+    missing = [
+        f"{name} ({series_id})"
+        for name, series_id in NATIONAL_SERIES_IDS.items()
+        if series_id not in usable_series
+    ]
+    if missing:
+        raise ValueError("BLS data has no usable monthly observations for: " + ", ".join(missing))
+
     df["date"] = pd.to_datetime(dict(year=df.year, month=df.month, day=1))
     return df.sort_values(["series_name", "date"]).reset_index(drop=True)
 
