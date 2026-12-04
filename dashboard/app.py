@@ -128,17 +128,22 @@ def delta_class(name, d):
     return "pos" if improving else "neg"
 
 
+def monthly_changes(history):
+    previous_date = history["date"].shift()
+    adjacent = history["date"].eq(previous_date + pd.DateOffset(months=1))
+    return history["value"].diff().where(adjacent)
+
+
 def snapshot(name):
     s = NATIONAL[NATIONAL["series_name"] == name].dropna(subset=["value"]).sort_values("date")
     if s.empty:
         return None
     latest = s.iloc[-1]
-    prev = s.iloc[-2] if len(s) > 1 else latest
     year_ago_rows = s[s["date"] == latest["date"] - pd.DateOffset(years=1)]
     year_ago = year_ago_rows["value"].iloc[0] if not year_ago_rows.empty else np.nan
     return dict(
         value=latest["value"],
-        mom=latest["value"] - prev["value"],
+        mom=monthly_changes(s).iloc[-1],
         yoy=latest["value"] - year_ago if pd.notna(year_ago) else np.nan,
         date=latest["date"],
         history=s,
@@ -249,8 +254,9 @@ def kpi_chart(history, years=5):
 
 def payroll_change_chart():
     pay = SNAP["nonfarm_payrolls"]["history"].copy()
-    pay["change"] = pay["value"].diff() * 1000
-    recent = pay.dropna(subset=["change"]).tail(36)
+    pay["change"] = monthly_changes(pay) * 1000
+    cutoff = pay["date"].iloc[-1] - pd.DateOffset(months=35)
+    recent = pay[pay["date"] >= cutoff].dropna(subset=["change"])
     fig = go.Figure(go.Bar(
         x=recent["date"], y=recent["change"],
         marker_color=[ACCENT if v >= 0 else NEG for v in recent["change"]],
@@ -259,6 +265,8 @@ def payroll_change_chart():
     fig.update_layout(title="Monthly change in nonfarm payrolls — last 3 years")
     theme(fig, height=340, legend=False)
     fig.update_yaxes(zeroline=True, zerolinecolor=HAIRLINE)
+    fig.update_xaxes(range=[cutoff - pd.DateOffset(days=15),
+                            pay["date"].iloc[-1] + pd.DateOffset(days=15)])
     return fig
 
 
@@ -359,7 +367,9 @@ def build_summary():
     jo = SNAP["job_openings"]
     parts = []
 
-    if abs(u3["mom"]) < 0.05:
+    if pd.isna(u3["mom"]):
+        move = "was"
+    elif abs(u3["mom"]) < 0.05:
         move = "was unchanged at"
     else:
         move = ("rose" if u3["mom"] > 0 else "fell") + f" {abs(u3['mom']):.1f} pp to"
@@ -369,17 +379,26 @@ def build_summary():
         sentence += f", {abs(u3['yoy']):.1f} pp {direction} a year earlier"
     parts.append(sentence + ".")
 
-    mom_jobs = pay["history"]["value"].diff().dropna()
-    avg12 = mom_jobs.tail(12).mean()
-    if abs(pay["mom"] - avg12) < 15:
-        vs = "in line with"
+    if pd.notna(pay["mom"]):
+        change = pay["mom"] * 1000
+        payroll = f"Nonfarm payrolls changed by <b>{change:+,.0f}</b> jobs in {month_label(pay['date'])}"
+        recent_changes = monthly_changes(pay["history"]).tail(12)
+        if recent_changes.count() == 12:
+            avg12 = recent_changes.mean()
+            if abs(pay["mom"] - avg12) < 15:
+                vs = "in line with"
+            else:
+                vs = "above" if pay["mom"] > avg12 else "below"
+            payroll += f", {vs} the {avg12 * 1000:,.0f}/month pace of the past year"
+        parts.append(payroll + ".")
     else:
-        vs = "above" if pay["mom"] > avg12 else "below"
-    parts.append(f"Employers added <b>{pay['mom'] * 1000:,.0f}</b> jobs, {vs} the "
-                 f"{avg12 * 1000:,.0f}/month pace of the past year.")
+        parts.append(f"Nonfarm payrolls stood at <b>{fmt_value('nonfarm_payrolls', pay['value'])}</b> "
+                     f"in {month_label(pay['date'])}.")
 
-    parts.append(f"Labor force participation is <b>{part['value']:.1f}%</b> "
-                 f"({part['mom']:+.1f} pp MoM), and job openings stand at "
+    participation = f"Labor force participation was <b>{part['value']:.1f}%</b> in {month_label(part['date'])}"
+    if pd.notna(part["mom"]):
+        participation += f" ({part['mom']:+.1f} pp MoM)"
+    parts.append(participation + f", and job openings stood at "
                  f"<b>{jo['value'] / 1000:.1f}M</b> as of {month_label(jo['date'])}.")
     return " ".join(parts)
 
