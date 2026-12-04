@@ -92,6 +92,21 @@ API keys — keys are only needed to refresh it.
    dashboard's "latest month" and all currency notes update themselves from
    whatever is in the database.
 
+## Automatic data refresh
+
+GitHub Actions refreshes the BLS and Census data on the 10th, 20th, and 25th
+of each month at 14:00 UTC, rebuilds `data/labor_market.db`, and commits it to
+the branch that triggered the workflow. Render then deploys the updated
+database when auto-deploy is enabled for that branch. The Census fetch selects
+the latest available ACS 1-year dataset.
+
+The workflow is in `.github/workflows/refresh-data.yml`. It can also be run
+manually from the repository's **Actions** tab using **Refresh labor market
+data** → **Run workflow**. Scheduled runs require this workflow to be on the
+repository's default branch. API keys are optional; add `BLS_API_KEY` and/or
+`CENSUS_API_KEY` as repository Actions secrets to use the registered API
+limits. The workflow needs permission to write repository contents.
+
 ## Project structure
 
 ```
@@ -124,8 +139,9 @@ free web service.
 2. In Render: **New +** → **Blueprint** → select this repo → **Apply**.
    (Blueprint, not "Web Service" — a manually created service prefills a
    `gunicorn app:app` command that doesn't match this layout.)
-3. No environment variables to set — the app serves the committed
-   `data/labor_market.db` and never calls the BLS or Census APIs at runtime.
+3. The app serves the committed `data/labor_market.db` and never calls the BLS
+   or Census APIs at runtime. Enable Render auto-deploy for the deployed branch
+   so monthly database commits are published automatically.
 
 | Step  | Command |
 |-------|---------|
@@ -134,9 +150,8 @@ free web service.
 
 Health check path is `/health`. `.python-version` / `PYTHON_VERSION` pin
 CPython 3.11.9. Free instances spin down after ~15 minutes idle (first request
-after that takes ~30–60s). To rebuild the database on every deploy, add
-`BLS_API_KEY` / `CENSUS_API_KEY` and extend the build command — see the comment
-in `render.yaml`.
+after that takes ~30–60s). The scheduled workflow commits database updates;
+Render auto-deploys those commits when enabled for the deployed branch.
 
 ## Roadmap / stretch goals
 
