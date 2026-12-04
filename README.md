@@ -126,8 +126,8 @@ These are basic ingestion and transformation safeguards, not a comprehensive dat
 
 ## Analytical methodology and limitations
 
-- **Monthly and annual changes:** KPI deltas are absolute differences from the previous available observation and the observation twelve months earlier. Rate changes are expressed in percentage points; payroll and openings changes are expressed in thousands.
-- **Payroll growth:** The monthly payroll chart calculates differences between consecutive reported employment levels and converts thousands into jobs.
+- **Monthly and annual changes:** KPI deltas are absolute differences from the previous calendar month and the same month a year earlier. A delta is unavailable when the corresponding observation is missing. Rate changes are expressed in percentage points; payroll and openings changes are expressed in thousands.
+- **Payroll growth:** The monthly payroll chart calculates differences between consecutive calendar months with reported employment levels and converts thousands into jobs.
 - **State comparisons:** The unemployment gap is the latest state rate minus the latest national rate, expressed in percentage points. The reference months may differ.
 - **Demographic analysis:** ACS unemployment is calculated as unemployed divided by civilian labor force. The current education measure divides the bachelor's-degree-only count by total population; it is not the conventional share of adults aged 25+ with a bachelor's degree or higher. The fitted linear relationship is descriptive, not causal.
 - **Reporting lags and revisions:** JOLTS and state unemployment releases typically lag national CPS and CES releases. ACS is annual rather than monthly. Historical BLS observations can be revised, and the latest available period can differ across series.
