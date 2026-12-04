@@ -1,9 +1,8 @@
 # Labor Market Dashboard
 
-An interactive dashboard for reading the U.S. labor market — unemployment,
-underemployment, participation, payrolls, wages, job openings, and a state
-cross-section — built on public data from the Bureau of Labor Statistics (BLS)
-and the U.S. Census Bureau.
+## Overview
+
+An interactive dashboard for exploring and monitoring the U.S. labor market, covering unemployment, underemployment, labor force participation, payroll growth, wages, job openings, and state-level employment trends. Powered by publicly available data from the U.S. Bureau of Labor Statistics (BLS) and the U.S. Census Bureau, the dashboard provides a comprehensive view of labor market conditions through historical trends, interactive visualizations, and geographic comparisons.
 
 ## Why this project
 
